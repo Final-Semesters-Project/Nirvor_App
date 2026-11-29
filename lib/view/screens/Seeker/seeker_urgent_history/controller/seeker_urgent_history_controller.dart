@@ -50,10 +50,21 @@ class SeekerUrgentHistoryController extends GetxController {
   }
 
   void _onScroll() {
-    if (scrollController.position.pixels >=
-            scrollController.position.maxScrollExtent - 200 &&
-        !isLoadingMore.value &&
-        hasNext.value) {
+    if (!scrollController.hasClients) return;
+    try {
+      final position = scrollController.positions.last;
+      if (position.pixels >= position.maxScrollExtent - 200 &&
+          !isLoadingMore.value &&
+          hasNext.value) {
+        fetchBroadcasts(refresh: false);
+      }
+    } catch (e) {
+      debugPrint("Error on seeker history scroll: $e");
+    }
+  }
+
+  void loadMore() {
+    if (!isLoadingMore.value && hasNext.value) {
       fetchBroadcasts(refresh: false);
     }
   }

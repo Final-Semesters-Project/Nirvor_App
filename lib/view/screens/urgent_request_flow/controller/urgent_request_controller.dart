@@ -388,18 +388,12 @@ class UrgentRequestController extends GetxController {
             'Urgent job completed successfully!'.tr,
             isError: false,
           );
-          Get.off(() => const SeekerUrgentHistoryScreen());
-          if (Get.isRegistered<SeekerUrgentHistoryController>()) {
-            Get.find<SeekerUrgentHistoryController>().fetchBroadcasts(refresh: true);
-          }
+          _navigateToSeekerHistory();
         } else if (status == 'cancelled' || status == 'cancel') {
           _stopTimers();
           flowState.value = UrgentFlowState.configuring;
           showCustomSnackBar('Request cancelled'.tr, isError: false);
-          Get.off(() => const SeekerUrgentHistoryScreen());
-          if (Get.isRegistered<SeekerUrgentHistoryController>()) {
-            Get.find<SeekerUrgentHistoryController>().fetchBroadcasts(refresh: true);
-          }
+          _navigateToSeekerHistory();
         } else if (status == 'expired' || secondsRemaining.value <= 0) {
           _stopTimers();
           flowState.value = UrgentFlowState.expired;
@@ -470,6 +464,17 @@ class UrgentRequestController extends GetxController {
     }
   }
 
+  void _navigateToSeekerHistory() {
+    if (Get.previousRoute.contains('SeekerUrgentHistoryScreen')) {
+      Get.back();
+    } else {
+      Get.off(() => const SeekerUrgentHistoryScreen());
+    }
+    if (Get.isRegistered<SeekerUrgentHistoryController>()) {
+      Get.find<SeekerUrgentHistoryController>().fetchBroadcasts(refresh: true);
+    }
+  }
+
   /// Seeker (or provider) completes urgent broadcast: POST /api/v1/urgentBroadcast/broadcast/{broadcast_id}/completed
   Future<bool> completeBroadcast([String? targetBroadcastId]) async {
     final bId = (targetBroadcastId != null && targetBroadcastId.isNotEmpty)
@@ -496,10 +501,7 @@ class UrgentRequestController extends GetxController {
           'Urgent job completed successfully!'.tr,
           isError: false,
         );
-        Get.off(() => const SeekerUrgentHistoryScreen());
-        if (Get.isRegistered<SeekerUrgentHistoryController>()) {
-          Get.find<SeekerUrgentHistoryController>().fetchBroadcasts(refresh: true);
-        }
+        _navigateToSeekerHistory();
         return true;
       } else {
         String errMsg = 'Failed to complete urgent job.'.tr;

@@ -19,12 +19,14 @@ class ProviderUrgentHistoryController extends GetxController {
   final int pageSize = 10;
   var hasNext = false.obs;
 
+  final ScrollController scrollController = ScrollController();
   Timer? _realtimeRefreshTimer;
 
   @override
   void onInit() {
     super.onInit();
     fetchBroadcasts(refresh: true);
+    scrollController.addListener(_onScroll);
     _startRealtimeRefresh();
   }
 
@@ -32,6 +34,7 @@ class ProviderUrgentHistoryController extends GetxController {
   void onClose() {
     _realtimeRefreshTimer?.cancel();
     _realtimeRefreshTimer = null;
+    scrollController.dispose();
     super.onClose();
   }
 
@@ -42,6 +45,20 @@ class ProviderUrgentHistoryController extends GetxController {
         fetchBroadcasts(refresh: true);
       }
     });
+  }
+
+  void _onScroll() {
+    if (!scrollController.hasClients) return;
+    try {
+      final position = scrollController.positions.last;
+      if (position.pixels >= position.maxScrollExtent - 200 &&
+          !isLoadingMore.value &&
+          hasNext.value) {
+        fetchBroadcasts(refresh: false);
+      }
+    } catch (e) {
+      debugPrint("Error on provider history scroll: $e");
+    }
   }
 
   void loadMore() {

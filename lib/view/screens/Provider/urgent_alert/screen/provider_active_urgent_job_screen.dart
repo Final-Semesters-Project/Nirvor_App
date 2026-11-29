@@ -80,10 +80,7 @@ class _ProviderActiveUrgentJobScreenState
                 : 'Urgent job has been marked as completed.',
             isError: false,
           );
-          Get.off(() => const ProviderUrgentHistoryScreen());
-          if (Get.isRegistered<ProviderUrgentHistoryController>()) {
-            Get.find<ProviderUrgentHistoryController>().fetchBroadcasts(refresh: true);
-          }
+          _navigateToHistory();
         } else if (status == 'cancelled' || status == 'cancel') {
           _statusCheckTimer?.cancel();
           _statusCheckTimer = null;
@@ -100,14 +97,22 @@ class _ProviderActiveUrgentJobScreenState
                 : 'The client cancelled this urgent job.',
             isError: true,
           );
-          Get.off(() => const ProviderUrgentHistoryScreen());
-          if (Get.isRegistered<ProviderUrgentHistoryController>()) {
-            Get.find<ProviderUrgentHistoryController>().fetchBroadcasts(refresh: true);
-          }
+          _navigateToHistory();
         }
       }
     } catch (e) {
       debugPrint("Error checking provider job status realtime: $e");
+    }
+  }
+
+  void _navigateToHistory() {
+    if (Get.previousRoute.contains('ProviderUrgentHistoryScreen')) {
+      Get.back();
+    } else {
+      Get.off(() => const ProviderUrgentHistoryScreen());
+    }
+    if (Get.isRegistered<ProviderUrgentHistoryController>()) {
+      Get.find<ProviderUrgentHistoryController>().fetchBroadcasts(refresh: true);
     }
   }
 
@@ -378,10 +383,7 @@ class _ProviderActiveUrgentJobScreenState
                               'Urgent job completed successfully!'.tr,
                               isError: false,
                             );
-                            Get.off(() => const ProviderUrgentHistoryScreen());
-                            if (Get.isRegistered<ProviderUrgentHistoryController>()) {
-                              Get.find<ProviderUrgentHistoryController>().fetchBroadcasts(refresh: true);
-                            }
+                            _navigateToHistory();
                           } else {
                             final errMsg = response.body is Map &&
                                     response.body['detail'] != null
