@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
@@ -8,6 +9,8 @@ import '../../../../../service/api_client.dart';
 import '../../../../../service/api_url.dart';
 import '../../../../../utils/ToastMsg/toast_message.dart';
 import '../../home_provider/controller/provider_home_controller.dart';
+import '../../provider_urgent_history/controller/provider_urgent_history_controller.dart';
+import '../../provider_urgent_history/screen/provider_urgent_history_screen.dart';
 import '../model/urgent_broadcast_model.dart';
 
 class ProviderActiveUrgentJobScreen extends StatefulWidget {
@@ -26,6 +29,87 @@ class ProviderActiveUrgentJobScreen extends StatefulWidget {
 class _ProviderActiveUrgentJobScreenState
     extends State<ProviderActiveUrgentJobScreen> {
   bool _isCancelling = false;
+  bool _isCompleting = false;
+  Timer? _statusCheckTimer;
+
+  @override
+  void initState() {
+    super.initState();
+    _startRealtimeStatusCheck();
+  }
+
+  @override
+  void dispose() {
+    _statusCheckTimer?.cancel();
+    _statusCheckTimer = null;
+    super.dispose();
+  }
+
+  void _startRealtimeStatusCheck() {
+    _statusCheckTimer?.cancel();
+    _statusCheckTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
+      await _checkJobStatusRealtime();
+    });
+  }
+
+  Future<void> _checkJobStatusRealtime() async {
+    if (!mounted || _isCompleting || _isCancelling) return;
+
+    try {
+      final response = await ApiClient.getData(
+        ApiUrl.urgentBroadcastDetail(widget.job.broadcastId),
+      );
+
+      if (response.statusCode == 200 && response.body != null) {
+        final data = response.body;
+        final status = (data['status'] ?? '').toString().toLowerCase();
+
+        if (status == 'completed') {
+          _statusCheckTimer?.cancel();
+          _statusCheckTimer = null;
+          await clearActiveUrgentJob();
+          if (Get.isRegistered<ProviderHomeController>()) {
+            final ctrl = Get.find<ProviderHomeController>();
+            ctrl.setActiveUrgentJob(null);
+            ctrl.getDashboardData(showLoading: false);
+          }
+          final bool isBn = Get.locale?.languageCode == 'bn';
+          showCustomSnackBar(
+            isBn
+                ? 'জরুরি কাজটি সম্পন্ন হয়েছে।'
+                : 'Urgent job has been marked as completed.',
+            isError: false,
+          );
+          Get.off(() => const ProviderUrgentHistoryScreen());
+          if (Get.isRegistered<ProviderUrgentHistoryController>()) {
+            Get.find<ProviderUrgentHistoryController>().fetchBroadcasts(refresh: true);
+          }
+        } else if (status == 'cancelled' || status == 'cancel') {
+          _statusCheckTimer?.cancel();
+          _statusCheckTimer = null;
+          await clearActiveUrgentJob();
+          if (Get.isRegistered<ProviderHomeController>()) {
+            final ctrl = Get.find<ProviderHomeController>();
+            ctrl.setActiveUrgentJob(null);
+            ctrl.getDashboardData(showLoading: false);
+          }
+          final bool isBn = Get.locale?.languageCode == 'bn';
+          showCustomSnackBar(
+            isBn
+                ? 'গ্রাহক জরুরি কাজটি বাতিল করেছেন।'
+                : 'The client cancelled this urgent job.',
+            isError: true,
+          );
+          Get.off(() => const ProviderUrgentHistoryScreen());
+          if (Get.isRegistered<ProviderUrgentHistoryController>()) {
+            Get.find<ProviderUrgentHistoryController>().fetchBroadcasts(refresh: true);
+          }
+        }
+      }
+    } catch (e) {
+      debugPrint("Error checking provider job status realtime: $e");
+    }
+  }
 
   void _showCancelDialog() {
     final bool isBn = Get.locale?.languageCode == 'bn';
@@ -274,19 +358,45 @@ class _ProviderActiveUrgentJobScreenState
                     child: ElevatedButton(
                       onPressed: () async {
                         Get.back();
-                        // Clear active urgent job
-                        await clearActiveUrgentJob();
-                        if (Get.isRegistered<ProviderHomeController>()) {
-                          Get.find<ProviderHomeController>()
-                              .setActiveUrgentJob(null);
+                        setState(() => _isCompleting = true);
+                        try {
+                          final response = await ApiClient.postData(
+                            ApiUrl.completeUrgentBroadcast(widget.job.broadcastId),
+                            {},
+                          );
+
+                          if (response.statusCode == 200 || response.statusCode == 409) {
+                            _statusCheckTimer?.cancel();
+                            _statusCheckTimer = null;
+                            await clearActiveUrgentJob();
+                            if (Get.isRegistered<ProviderHomeController>()) {
+                              final ctrl = Get.find<ProviderHomeController>();
+                              ctrl.setActiveUrgentJob(null);
+                              ctrl.getDashboardData(showLoading: false);
+                            }
+                            showCustomSnackBar(
+                              'Urgent job completed successfully!'.tr,
+                              isError: false,
+                            );
+                            Get.off(() => const ProviderUrgentHistoryScreen());
+                            if (Get.isRegistered<ProviderUrgentHistoryController>()) {
+                              Get.find<ProviderUrgentHistoryController>().fetchBroadcasts(refresh: true);
+                            }
+                          } else {
+                            final errMsg = response.body is Map &&
+                                    response.body['detail'] != null
+                                ? response.body['detail'].toString()
+                                : 'Failed to complete urgent job.'.tr;
+                            showCustomSnackBar(errMsg, isError: true);
+                          }
+                        } catch (e) {
+                          showCustomSnackBar(
+                            'Network error occurred.',
+                            isError: true,
+                          );
+                        } finally {
+                          if (mounted) setState(() => _isCompleting = false);
                         }
-                        showCustomSnackBar(
-                          isBn
-                              ? 'কাজটি সফলভাবে সম্পন্ন হয়েছে! ধন্যবাদ।'
-                              : 'Urgent job completed successfully! Thank you.',
-                          isError: false,
-                        );
-                        Get.offAllNamed(AppRoutes.providerHomeScreen);
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF16A34A),
@@ -753,10 +863,19 @@ class _ProviderActiveUrgentJobScreenState
               width: double.infinity,
               height: 52,
               child: ElevatedButton.icon(
-                onPressed: _showCompleteDialog,
-                icon: const Icon(Icons.check_circle_outline, color: Colors.white),
+                onPressed: (_isCancelling || _isCompleting) ? null : _showCompleteDialog,
+                icon: _isCompleting
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: CircularProgressIndicator(
+                          color: Colors.white,
+                          strokeWidth: 2,
+                        ),
+                      )
+                    : const Icon(Icons.check_circle_outline, color: Colors.white),
                 label: Text(
-                  isBn ? 'কাজ সম্পন্ন হয়েছে (Complete Job)' : 'Complete Job',
+                  _isCompleting ? 'Completing...'.tr : 'Complete Urgent Job'.tr,
                   style: const TextStyle(
                     color: Colors.white,
                     fontSize: 16,

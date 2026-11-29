@@ -92,6 +92,8 @@ class ApiUrl {
       "/urgentBroadcast/broadcast/$broadcastId/cancel";
   static String providerCancelUrgentBroadcast(String broadcastId) =>
       "/urgentBroadcast/broadcast/$broadcastId/provider-cancel";
+  static String completeUrgentBroadcast(String broadcastId) =>
+      "/urgentBroadcast/broadcast/$broadcastId/completed";
   static String seekerUrgentBroadcasts({
     int page = 1,
     int pageSize = 10,

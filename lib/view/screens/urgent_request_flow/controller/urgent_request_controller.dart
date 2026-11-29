@@ -10,6 +10,8 @@ import 'package:nirbhor/service/api_url.dart';
 import 'package:nirbhor/utils/ToastMsg/toast_message.dart';
 import 'package:nirbhor/view/screens/Seeker/seeker_profile/controller/seeker_profile_controller.dart';
 import 'package:nirbhor/view/screens/Seeker/home_seeker/controller/home_seeker_controller.dart';
+import 'package:nirbhor/view/screens/Seeker/seeker_urgent_history/controller/seeker_urgent_history_controller.dart';
+import 'package:nirbhor/view/screens/Seeker/seeker_urgent_history/screen/seeker_urgent_history_screen.dart';
 import 'package:nirbhor/view/screens/urgent_request_flow/urgent_request_flow_screen.dart';
 
 enum UrgentFlowState {
@@ -51,6 +53,7 @@ class UrgentRequestController extends GetxController {
   var claimedByName = ''.obs;
   var broadcastMessage = ''.obs;
   var isCancelling = false.obs;
+  var isCompleting = false.obs;
 
   Timer? _countdownTimer;
   Timer? _statusPollTimer;
@@ -362,7 +365,9 @@ class UrgentRequestController extends GetxController {
         }
 
         if (status == 'claimed') {
-          _stopTimers();
+          final wasNotClaimed = flowState.value != UrgentFlowState.claimed;
+          _countdownTimer?.cancel();
+          _countdownTimer = null;
           claimedByName.value =
               data['claimed_by_name'] ?? 'Verified Provider'.tr;
           flowState.value = UrgentFlowState.claimed;
@@ -372,12 +377,29 @@ class UrgentRequestController extends GetxController {
             Get.find<HomeSeekerController>().checkActiveBooking();
           }
 
-          // If user is currently on home screen or outside, open UrgentRequestFlowScreen
-          Get.to(() => const UrgentRequestFlowScreen());
+          if (wasNotClaimed) {
+            // If user is currently on home screen or outside, open UrgentRequestFlowScreen
+            Get.to(() => const UrgentRequestFlowScreen());
+          }
+        } else if (status == 'completed') {
+          _stopTimers();
+          resetToConfig();
+          showCustomSnackBar(
+            'Urgent job completed successfully!'.tr,
+            isError: false,
+          );
+          Get.off(() => const SeekerUrgentHistoryScreen());
+          if (Get.isRegistered<SeekerUrgentHistoryController>()) {
+            Get.find<SeekerUrgentHistoryController>().fetchBroadcasts(refresh: true);
+          }
         } else if (status == 'cancelled' || status == 'cancel') {
           _stopTimers();
           flowState.value = UrgentFlowState.configuring;
           showCustomSnackBar('Request cancelled'.tr, isError: false);
+          Get.off(() => const SeekerUrgentHistoryScreen());
+          if (Get.isRegistered<SeekerUrgentHistoryController>()) {
+            Get.find<SeekerUrgentHistoryController>().fetchBroadcasts(refresh: true);
+          }
         } else if (status == 'expired' || secondsRemaining.value <= 0) {
           _stopTimers();
           flowState.value = UrgentFlowState.expired;
@@ -445,6 +467,56 @@ class UrgentRequestController extends GetxController {
       return false;
     } finally {
       isCancelling.value = false;
+    }
+  }
+
+  /// Seeker (or provider) completes urgent broadcast: POST /api/v1/urgentBroadcast/broadcast/{broadcast_id}/completed
+  Future<bool> completeBroadcast([String? targetBroadcastId]) async {
+    final bId = (targetBroadcastId != null && targetBroadcastId.isNotEmpty)
+        ? targetBroadcastId
+        : broadcastId.value;
+
+    if (bId.isEmpty) {
+      resetToConfig();
+      return true;
+    }
+
+    isCompleting.value = true;
+    try {
+      final response = await ApiClient.postData(
+        ApiUrl.completeUrgentBroadcast(bId),
+        {},
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 409) {
+        _stopTimers();
+        resetToConfig();
+
+        showCustomSnackBar(
+          'Urgent job completed successfully!'.tr,
+          isError: false,
+        );
+        Get.off(() => const SeekerUrgentHistoryScreen());
+        if (Get.isRegistered<SeekerUrgentHistoryController>()) {
+          Get.find<SeekerUrgentHistoryController>().fetchBroadcasts(refresh: true);
+        }
+        return true;
+      } else {
+        String errMsg = 'Failed to complete urgent job.'.tr;
+        if (response.body is Map && response.body['detail'] != null) {
+          errMsg = response.body['detail'].toString();
+        } else if (response.body is Map && response.body['message'] != null) {
+          errMsg = response.body['message'].toString();
+        }
+        showCustomSnackBar(errMsg, isError: true);
+        return false;
+      }
+    } catch (e) {
+      debugPrint("Error completing urgent broadcast: $e");
+      showCustomSnackBar('Something went wrong. Please try again.'.tr, isError: true);
+      return false;
+    } finally {
+      isCompleting.value = false;
     }
   }
 

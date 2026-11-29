@@ -207,6 +207,138 @@ class HomeSeekerScreen extends StatelessWidget {
             );
           }),
 
+          // Active Urgent Broadcast Banner on Home Screen (if claimed & ongoing)
+          Obx(() {
+            if (urgentCtrl.flowState.value != UrgentFlowState.claimed) {
+              return const SizedBox.shrink();
+            }
+
+            final providerName = urgentCtrl.claimedByName.value.isNotEmpty
+                ? urgentCtrl.claimedByName.value
+                : 'Verified Provider'.tr;
+
+            return Container(
+              margin: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 6.0),
+              padding: const EdgeInsets.all(12.0),
+              decoration: BoxDecoration(
+                color: const Color(0xFFF0FDF4),
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: const Color(0xFF16A34A), width: 1.5),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.green.withValues(alpha: .08),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(Icons.bolt_rounded, color: Color(0xFF16A34A), size: 20),
+                          const SizedBox(width: 6),
+                          Text(
+                            'Active Urgent Job'.tr,
+                            style: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              color: Color(0xFF14532D),
+                            ),
+                          ),
+                        ],
+                      ),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFF16A34A),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          'CLAIMED'.tr,
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontSize: 10,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    '${'Assigned Provider'.tr}: $providerName',
+                    style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 13),
+                  ),
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: OutlinedButton(
+                          onPressed: () {
+                            Get.to(() => const UrgentRequestFlowScreen());
+                          },
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Color(0xFF16A34A)),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: Text(
+                            'View Details'.tr,
+                            style: const TextStyle(
+                              color: Color(0xFF15803D),
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: ElevatedButton(
+                          onPressed: urgentCtrl.isCompleting.value
+                              ? null
+                              : () => _showUrgentCompleteDialog(context, urgentCtrl),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF16A34A),
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(8),
+                            ),
+                          ),
+                          child: urgentCtrl.isCompleting.value
+                              ? const SizedBox(
+                                  height: 14,
+                                  width: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : Text(
+                                  'Complete Urgent Job'.tr,
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            );
+          }),
+
           // Active Search Location Bar (Allows Seeker to switch between Home & Current Location anytime)
           Obx(() {
             if (controller.currentSkillId.value == 0) return const SizedBox.shrink();
@@ -377,6 +509,8 @@ class HomeSeekerScreen extends StatelessWidget {
                   child: Obx(() {
                     final isBroadcasting =
                         urgentCtrl.flowState.value == UrgentFlowState.broadcasting;
+                    final isClaimed =
+                        urgentCtrl.flowState.value == UrgentFlowState.claimed;
                     final timeText = urgentCtrl.localizedFormattedTime;
 
                     return Material(
@@ -392,17 +526,22 @@ class HomeSeekerScreen extends StatelessWidget {
                             vertical: 8,
                           ),
                           decoration: BoxDecoration(
-                            gradient: const LinearGradient(
-                              colors: [Color(0xFFE53935), Color(0xFFFF6F00)],
+                            gradient: LinearGradient(
+                              colors: isClaimed
+                                  ? const [Color(0xFF16A34A), Color(0xFF0D9488)]
+                                  : const [Color(0xFFE53935), Color(0xFFFF6F00)],
                             ),
                             borderRadius: BorderRadius.circular(24),
                             boxShadow: [
                               BoxShadow(
-                                color: const Color(0xFFE53935).withValues(
-                                  alpha: isBroadcasting ? 0.55 : 0.4,
+                                color: (isClaimed
+                                        ? const Color(0xFF16A34A)
+                                        : const Color(0xFFE53935))
+                                    .withValues(
+                                  alpha: (isBroadcasting || isClaimed) ? 0.55 : 0.4,
                                 ),
-                                blurRadius: isBroadcasting ? 14 : 10,
-                                spreadRadius: isBroadcasting ? 1.5 : 0,
+                                blurRadius: (isBroadcasting || isClaimed) ? 14 : 10,
+                                spreadRadius: (isBroadcasting || isClaimed) ? 1.5 : 0,
                                 offset: const Offset(0, 3),
                               ),
                             ],
@@ -410,8 +549,10 @@ class HomeSeekerScreen extends StatelessWidget {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
-                              const Icon(
-                                Icons.bolt_rounded,
+                              Icon(
+                                isClaimed
+                                    ? Icons.check_circle_outline_rounded
+                                    : Icons.bolt_rounded,
                                 color: Colors.white,
                                 size: 20,
                               ),
@@ -419,7 +560,7 @@ class HomeSeekerScreen extends StatelessWidget {
                               Text(
                                 isBroadcasting
                                     ? '${'Urgent'.tr} ($timeText)'
-                                    : 'Urgent'.tr,
+                                    : (isClaimed ? 'Active Urgent Job'.tr : 'Urgent'.tr),
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 13,
@@ -460,6 +601,38 @@ class HomeSeekerScreen extends StatelessWidget {
         );
       }),
       bottomNavigationBar: const SeekerNavbar(currentIndex: 0),
+    );
+  }
+
+  void _showUrgentCompleteDialog(
+    BuildContext context,
+    UrgentRequestController urgentCtrl,
+  ) {
+    Get.dialog(
+      AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Complete Job?'.tr),
+        content: Text('Are you sure this urgent service is completed?'.tr),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text('No'.tr),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Get.back();
+              urgentCtrl.completeBroadcast();
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF16A34A),
+            ),
+            child: Text(
+              'Yes, Completed'.tr,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
+      ),
     );
   }
 }

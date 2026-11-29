@@ -4,6 +4,7 @@ import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../../../../../utils/app_colors/app_colors.dart';
 import '../../../../../../utils/app_const/app_const.dart';
+import '../../../../../helper/language_helper/language_helper.dart';
 import '../../../../components/custom_nav_bar/provider_nav_bar.dart';
 import '../../../../components/custom_netwrok_image/custom_network_image.dart';
 import '../../../../components/custom_text/custom_text.dart' show CustomText;
@@ -343,7 +344,7 @@ class ProviderHomeScreen extends StatelessWidget {
                                       SizedBox(width: 8.w),
                                       Expanded(
                                         child: Text(
-                                          'আপনার NID যাচাই প্রত্যাখ্যান করা হয়েছে / NID Verification Rejected',
+                                          'NID Verification Rejected'.tr,
                                           style: TextStyle(
                                             fontSize: 12.sp,
                                             color: Colors.red.shade900,
@@ -361,7 +362,7 @@ class ProviderHomeScreen extends StatelessWidget {
                                   if (controller.verificationRejectionReason.value.isNotEmpty) ...[
                                     SizedBox(height: 6.h),
                                     Text(
-                                      '${'Rejection Reason'.tr}: "${controller.verificationRejectionReason.value}"',
+                                      '${'Rejection Reason'.tr}: "${LanguageHelper.formatRejectionReason(controller.verificationRejectionReason.value, isBn: isBn)}"',
                                       style: TextStyle(
                                         fontSize: 11.5.sp,
                                         color: Colors.red.shade800,
@@ -372,7 +373,7 @@ class ProviderHomeScreen extends StatelessWidget {
                                   ],
                                   SizedBox(height: 6.h),
                                   Text(
-                                    'বিস্তারিত কারণ দেখতে ও পুনরায় আপলোড করতে এখানে ট্যাপ করুন ›',
+                                    'Tap here to view details & re-upload ›'.tr,
                                     style: TextStyle(
                                       fontSize: 11.sp,
                                       color: Colors.red.shade700,
@@ -470,31 +471,35 @@ class ProviderHomeScreen extends StatelessWidget {
                             borderRadius: BorderRadius.circular(8),
                             child: Container(
                               width: double.infinity,
-                              padding: EdgeInsets.symmetric(vertical: 12.h),
+                              padding: EdgeInsets.symmetric(vertical: 12.h, horizontal: 10.w),
                               decoration: BoxDecoration(
                                 border: Border.all(color: Colors.red.shade400, width: 1.2),
                                 borderRadius: BorderRadius.circular(8),
                                 color: Colors.red.shade50,
                               ),
-                              child: Center(
-                                child: Row(
-                                  mainAxisAlignment: MainAxisAlignment.center,
-                                  children: [
-                                    Icon(
-                                      Icons.error_outline_rounded,
-                                      color: Colors.red.shade700,
-                                      size: 18.sp,
-                                    ),
-                                    SizedBox(width: 6.w),
-                                    CustomText(
-                                      text: 'View Rejection Details & Re-upload'.tr,
-                                      color: Colors.red.shade800,
-                                      fontSize: 13.sp,
-                                      fontWeight: FontWeight.w700,
+                              child: Row(
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Icon(
+                                    Icons.error_outline_rounded,
+                                    color: Colors.red.shade700,
+                                    size: 18.sp,
+                                  ),
+                                  SizedBox(width: 6.w),
+                                  Flexible(
+                                    child: Text(
+                                      'View Rejection Details & Re-upload'.tr,
+                                      style: TextStyle(
+                                        color: Colors.red.shade800,
+                                        fontSize: 12.5.sp,
+                                        fontWeight: FontWeight.w700,
+                                      ),
                                       textAlign: TextAlign.center,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
                                     ),
-                                  ],
-                                ),
+                                  ),
+                                ],
                               ),
                             ),
                           )

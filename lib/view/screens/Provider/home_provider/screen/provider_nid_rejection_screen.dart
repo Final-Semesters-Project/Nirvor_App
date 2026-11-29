@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_screenutil/flutter_screenutil.dart';
 import 'package:get/get.dart';
-import 'package:url_launcher/url_launcher.dart';
 import '../../../../../../utils/app_colors/app_colors.dart';
+import '../../../../../helper/language_helper/language_helper.dart';
 import '../../../../components/custom_royel_appbar/custom_royel_appbar.dart';
 import '../controller/provider_nid_rejection_controller.dart';
 import 'provider_nid_upload_screen.dart';
@@ -17,10 +17,10 @@ class ProviderNidRejectionScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: const Color(0xFFF8F9FA),
       appBar: CustomRoyelAppbar(
-        titleName: 'Nirbhor | নির্ভর',
+        titleName: 'NID Verification'.tr,
         leftIcon: true,
         leftOnTap: () => Get.back(),
-        showLanguageSwitcher: true,
+        showLanguageSwitcher: false,
       ),
       body: SafeArea(
         top: false,
@@ -33,10 +33,9 @@ class ProviderNidRejectionScreen extends StatelessWidget {
           );
         }
 
-        final reason = controller.rejectionReason.value.trim();
-        final displayReason = reason.isNotEmpty
-            ? reason
-            : "The uploaded photo was blurry. Please ensure all details are clearly visible.";
+        final bool isBn = Get.locale?.languageCode == 'bn';
+        final rawReason = controller.rejectionReason.value.trim();
+        final displayReason = LanguageHelper.formatRejectionReason(rawReason, isBn: isBn);
         final frontUrl = controller.nidUrlFront.value;
 
         return SingleChildScrollView(
@@ -44,7 +43,7 @@ class ProviderNidRejectionScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Main Alert Container (matching Screenshot 1)
+              // Main Alert Container
               Container(
                 decoration: BoxDecoration(
                   color: Colors.white,
@@ -85,23 +84,13 @@ class ProviderNidRejectionScreen extends StatelessWidget {
                           ),
                           SizedBox(height: 8.h),
                           Text(
-                            "আপনার NID যাচাই প্রত্যাখ্যান করা হয়েছে",
+                            'NID Verification Rejected'.tr,
                             textAlign: TextAlign.center,
                             style: TextStyle(
                               color: const Color(0xFF991B1B),
                               fontSize: 16.sp,
                               fontWeight: FontWeight.bold,
                               height: 1.3,
-                            ),
-                          ),
-                          SizedBox(height: 2.h),
-                          Text(
-                            "NID Verification Rejected",
-                            textAlign: TextAlign.center,
-                            style: TextStyle(
-                              color: const Color(0xFFB91C1C),
-                              fontSize: 13.sp,
-                              fontWeight: FontWeight.w600,
                             ),
                           ),
                         ],
@@ -116,7 +105,7 @@ class ProviderNidRejectionScreen extends StatelessWidget {
                         children: [
                           // Rejection Reason Label
                           Text(
-                            "Rejection Reason / প্রত্যাখ্যানের কারণ:",
+                            '${'Rejection Reason'.tr}:',
                             style: TextStyle(
                               fontSize: 13.sp,
                               fontWeight: FontWeight.w700,
@@ -179,7 +168,7 @@ class ProviderNidRejectionScreen extends StatelessWidget {
                                   ),
                                   SizedBox(width: 8.w),
                                   Text(
-                                    "Re-upload Documents / পুনরায় আপলোড করুন",
+                                    'Re-upload Documents'.tr,
                                     style: TextStyle(
                                       color: Colors.white,
                                       fontSize: 14.sp,
@@ -187,34 +176,6 @@ class ProviderNidRejectionScreen extends StatelessWidget {
                                     ),
                                   ),
                                 ],
-                              ),
-                            ),
-                          ),
-
-                          SizedBox(height: 10.h),
-
-                          // Contact Support Button (Outlined)
-                          SizedBox(
-                            width: double.infinity,
-                            height: 48.h,
-                            child: OutlinedButton(
-                              onPressed: () => _contactSupport(context),
-                              style: OutlinedButton.styleFrom(
-                                side: BorderSide(
-                                  color: Colors.grey.shade400,
-                                  width: 1,
-                                ),
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(10.r),
-                                ),
-                              ),
-                              child: Text(
-                                "Contact Support / সহায়তার জন্য যোগাযোগ করুন",
-                                style: TextStyle(
-                                  color: const Color(0xFF475569),
-                                  fontSize: 13.sp,
-                                  fontWeight: FontWeight.w600,
-                                ),
                               ),
                             ),
                           ),
@@ -227,7 +188,7 @@ class ProviderNidRejectionScreen extends StatelessWidget {
 
               SizedBox(height: 20.h),
 
-              // "What went wrong?" Breakdown Card (matching Screenshot 2)
+              // "What went wrong?" Breakdown Card
               Container(
                 padding: EdgeInsets.all(16.w),
                 decoration: BoxDecoration(
@@ -247,7 +208,7 @@ class ProviderNidRejectionScreen extends StatelessWidget {
                         ),
                         SizedBox(width: 8.w),
                         Text(
-                          "কী সমস্যা হয়েছে? / What went wrong?",
+                          'What went wrong?'.tr,
                           style: TextStyle(
                             fontSize: 14.sp,
                             fontWeight: FontWeight.bold,
@@ -260,72 +221,16 @@ class ProviderNidRejectionScreen extends StatelessWidget {
 
                     // Problem item 1
                     _buildIssueItem(
-                      title: "অস্পষ্ট ছবি (Blurry Photo)",
-                      description:
-                          "আপনার আপলোড করা NID কার্ডের ছবি পরিষ্কার ছিল না।",
+                      title: 'Blurry Photo'.tr,
+                      description: 'The photo of your NID card was not clear.'.tr,
                     ),
 
                     SizedBox(height: 12.h),
 
                     // Problem item 2
                     _buildIssueItem(
-                      title: "তথ্য অস্পষ্ট (Illegible Details)",
-                      description: "কার্ডের নাম বা নম্বর পড়া যাচ্ছে না।",
-                    ),
-                  ],
-                ),
-              ),
-
-              SizedBox(height: 16.h),
-
-              // "Tips for Good Photo" Card (matching Screenshot 2)
-              Container(
-                padding: EdgeInsets.all(16.w),
-                decoration: BoxDecoration(
-                  color: const Color(0xFFF0FDF4),
-                  borderRadius: BorderRadius.circular(14.r),
-                  border: Border.all(color: const Color(0xFFBBF7D0)),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.lightbulb_outline_rounded,
-                          color: const Color(0xFF16A34A),
-                          size: 20.sp,
-                        ),
-                        SizedBox(width: 8.w),
-                        Text(
-                          "ভালো ছবির জন্য কিছু টিপস / Tips",
-                          style: TextStyle(
-                            fontSize: 14.sp,
-                            fontWeight: FontWeight.bold,
-                            color: const Color(0xFF15803D),
-                          ),
-                        ),
-                      ],
-                    ),
-                    SizedBox(height: 14.h),
-                    _buildTipRow(
-                      icon: Icons.wb_sunny_outlined,
-                      text: "পর্যাপ্ত আলোতে ছবি তুলুন (Use good lighting)",
-                    ),
-                    SizedBox(height: 10.h),
-                    _buildTipRow(
-                      icon: Icons.crop_free_rounded,
-                      text: "কার্ডটি সমতল জায়গায় রাখুন (Place card on flat surface)",
-                    ),
-                    SizedBox(height: 10.h),
-                    _buildTipRow(
-                      icon: Icons.visibility_outlined,
-                      text: "সব তথ্য ও ৪টি কোণা স্পষ্ট রাখুন (Keep all 4 edges visible)",
-                    ),
-                    SizedBox(height: 10.h),
-                    _buildTipRow(
-                      icon: Icons.flash_off_rounded,
-                      text: "ক্যামেরার ফ্ল্যাশ বা প্রতিফলন এড়িয়ে চলুন (Avoid glare)",
+                      title: 'Illegible Details'.tr,
+                      description: 'Card name or number cannot be read.'.tr,
                     ),
                   ],
                 ),
@@ -394,7 +299,7 @@ class ProviderNidRejectionScreen extends StatelessWidget {
                     ),
                   ),
                   child: Text(
-                    "REJECTED IMAGE",
+                    "REJECTED IMAGE".tr,
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 11.sp,
@@ -469,98 +374,6 @@ class ProviderNidRejectionScreen extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-
-  Widget _buildTipRow({
-    required IconData icon,
-    required String text,
-  }) {
-    return Row(
-      children: [
-        Icon(
-          icon,
-          size: 16.sp,
-          color: const Color(0xFF16A34A),
-        ),
-        SizedBox(width: 10.w),
-        Expanded(
-          child: Text(
-            text,
-            style: TextStyle(
-              fontSize: 12.sp,
-              color: const Color(0xFF15803D),
-              fontWeight: FontWeight.w500,
-            ),
-          ),
-        ),
-      ],
-    );
-  }
-
-  void _contactSupport(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20.r)),
-      ),
-      builder: (ctx) => Padding(
-        padding: EdgeInsets.all(20.w),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40.w,
-              height: 4.h,
-              margin: EdgeInsets.only(bottom: 16.h),
-              decoration: BoxDecoration(
-                color: Colors.grey.shade300,
-                borderRadius: BorderRadius.circular(2.r),
-              ),
-            ),
-            Text(
-              "Contact Support / সহায়তা যোগাযোগ",
-              style: TextStyle(
-                fontSize: 16.sp,
-                fontWeight: FontWeight.bold,
-                color: const Color(0xFF1E293B),
-              ),
-            ),
-            SizedBox(height: 8.h),
-            Text(
-              "ভেরিফিকেশন সংক্রান্ত যেকোনো সহায়তার জন্য আমাদের সাথে যোগাযোগ করুন।",
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 12.5.sp,
-                color: Colors.grey.shade700,
-              ),
-            ),
-            SizedBox(height: 20.h),
-            ListTile(
-              leading: const CircleAvatar(
-                backgroundColor: Color(0xFF0F766E),
-                child: Icon(Icons.phone, color: Colors.white),
-              ),
-              title: const Text("সরাসরি কল করুন (Call Support)"),
-              subtitle: const Text("+880 1700-000000"),
-              trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-              onTap: () async {
-                Navigator.pop(ctx);
-                final uri = Uri.parse("tel:+8801700000000");
-                try {
-                  if (await canLaunchUrl(uri)) {
-                    await launchUrl(uri);
-                  }
-                } catch (e) {
-                  debugPrint("Error launching phone dialer: $e");
-                }
-              },
-            ),
-            SizedBox(height: 12.h),
-          ],
-        ),
-      ),
     );
   }
 }

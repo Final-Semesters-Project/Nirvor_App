@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 import '../../../../../model/urgent_history_model.dart';
@@ -18,26 +19,33 @@ class ProviderUrgentHistoryController extends GetxController {
   final int pageSize = 10;
   var hasNext = false.obs;
 
-  final ScrollController scrollController = ScrollController();
+  Timer? _realtimeRefreshTimer;
 
   @override
   void onInit() {
     super.onInit();
     fetchBroadcasts(refresh: true);
-    scrollController.addListener(_onScroll);
+    _startRealtimeRefresh();
   }
 
   @override
   void onClose() {
-    scrollController.dispose();
+    _realtimeRefreshTimer?.cancel();
+    _realtimeRefreshTimer = null;
     super.onClose();
   }
 
-  void _onScroll() {
-    if (scrollController.position.pixels >=
-            scrollController.position.maxScrollExtent - 200 &&
-        !isLoadingMore.value &&
-        hasNext.value) {
+  void _startRealtimeRefresh() {
+    _realtimeRefreshTimer?.cancel();
+    _realtimeRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (broadcasts.any((b) => b.isClaimed)) {
+        fetchBroadcasts(refresh: true);
+      }
+    });
+  }
+
+  void loadMore() {
+    if (!isLoadingMore.value && hasNext.value) {
       fetchBroadcasts(refresh: false);
     }
   }

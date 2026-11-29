@@ -52,4 +52,61 @@ class LanguageHelper {
       debugPrint("Error syncing preferred language with backend: $e");
     }
   }
+
+  /// Formats a rejection reason string from API to display in current language.
+  /// If the API returns bilingual text separated by '/', '\n', or '|' (e.g. 'বাংলা / English'),
+  /// it picks the portion matching the current locale.
+  static String formatRejectionReason(String? rawReason, {bool? isBn}) {
+    final bool isBengali = isBn ?? (Get.locale?.languageCode == 'bn');
+    if (rawReason == null || rawReason.trim().isEmpty) {
+      return 'The uploaded photo was blurry. Please ensure all details are clearly visible.'.tr;
+    }
+
+    final trimmed = rawReason.trim();
+
+    // Check common bilingual delimiters: '/', '\n', '|'
+    for (final delimiter in ['/', '\n', '|']) {
+      if (trimmed.contains(delimiter)) {
+        final parts = trimmed.split(delimiter);
+        if (parts.length >= 2) {
+          final part1 = parts[0].trim();
+          final part2 = parts[1].trim();
+
+          final bool part1HasBangla = RegExp(r'[\u0980-\u09FF]').hasMatch(part1);
+          final bool part2HasBangla = RegExp(r'[\u0980-\u09FF]').hasMatch(part2);
+
+          if (part1HasBangla && !part2HasBangla) {
+            return isBengali ? part1 : part2;
+          } else if (!part1HasBangla && part2HasBangla) {
+            return isBengali ? part2 : part1;
+          }
+        }
+      }
+    }
+
+    // Check if there is an exact translation in app_translate
+    final trVal = trimmed.tr;
+    if (trVal != trimmed) {
+      return trVal;
+    }
+
+    // Fallback translations based on content if only one language is present
+    final bool hasBangla = RegExp(r'[\u0980-\u09FF]').hasMatch(trimmed);
+    if (hasBangla && !isBengali) {
+      if (trimmed.contains('ছবি') || trimmed.contains('ফটো')) {
+        return 'National ID photo is not visible or clear. Please upload again.';
+      } else if (trimmed.contains('লেখা') || trimmed.contains('নম্বর')) {
+        return 'Card name or number cannot be read.';
+      }
+    } else if (!hasBangla && isBengali) {
+      final lower = trimmed.toLowerCase();
+      if (lower.contains('photo') || lower.contains('image') || lower.contains('blurry')) {
+        return 'জাতীয় পরিচয়পত্রের ছবি দেখা যাচ্ছে না। দয়া করে আবার আপলোড করুন।';
+      } else if (lower.contains('name') || lower.contains('number') || lower.contains('read')) {
+        return 'কার্ডের নাম বা নম্বর পড়া যাচ্ছে না।';
+      }
+    }
+
+    return trimmed;
+  }
 }

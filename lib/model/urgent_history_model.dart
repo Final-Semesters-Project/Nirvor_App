@@ -28,6 +28,7 @@ class SeekerUrgentBroadcastItemModel {
   bool get isCancelled =>
       status.toLowerCase() == 'cancelled' || status.toLowerCase() == 'cancel';
   bool get isExpired => status.toLowerCase() == 'expired';
+  bool get isCompleted => status.toLowerCase() == 'completed';
 
   factory SeekerUrgentBroadcastItemModel.fromJson(Map<String, dynamic> json) {
     return SeekerUrgentBroadcastItemModel(
@@ -95,6 +96,7 @@ class ProviderUrgentBroadcastItemModel {
   bool get isCancelled =>
       status.toLowerCase() == 'cancelled' || status.toLowerCase() == 'cancel';
   bool get isExpired => status.toLowerCase() == 'expired';
+  bool get isCompleted => status.toLowerCase() == 'completed';
 
   factory ProviderUrgentBroadcastItemModel.fromJson(Map<String, dynamic> json) {
     return ProviderUrgentBroadcastItemModel(

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:get/get.dart';
 
@@ -5,10 +6,12 @@ import '../../../../../model/urgent_history_model.dart';
 import '../../../../../service/api_client.dart';
 import '../../../../../service/api_url.dart';
 import '../../../../../utils/ToastMsg/toast_message.dart' show showCustomSnackBar;
+import '../../../urgent_request_flow/controller/urgent_request_controller.dart';
 
 class SeekerUrgentHistoryController extends GetxController {
   var isLoading = false.obs;
   var isLoadingMore = false.obs;
+  var completingId = ''.obs;
   var broadcasts = <SeekerUrgentBroadcastItemModel>[].obs;
 
   var selectedFilter = 'all'.obs; // 'all', 'broadcasting', 'claimed', 'cancelled', 'expired'
@@ -19,18 +22,31 @@ class SeekerUrgentHistoryController extends GetxController {
   var hasNext = false.obs;
 
   final ScrollController scrollController = ScrollController();
+  Timer? _realtimeRefreshTimer;
 
   @override
   void onInit() {
     super.onInit();
     fetchBroadcasts(refresh: true);
     scrollController.addListener(_onScroll);
+    _startRealtimeRefresh();
   }
 
   @override
   void onClose() {
+    _realtimeRefreshTimer?.cancel();
+    _realtimeRefreshTimer = null;
     scrollController.dispose();
     super.onClose();
+  }
+
+  void _startRealtimeRefresh() {
+    _realtimeRefreshTimer?.cancel();
+    _realtimeRefreshTimer = Timer.periodic(const Duration(seconds: 5), (_) {
+      if (broadcasts.any((b) => b.isClaimed || b.isBroadcasting)) {
+        fetchBroadcasts(refresh: true);
+      }
+    });
   }
 
   void _onScroll() {
@@ -104,6 +120,41 @@ class SeekerUrgentHistoryController extends GetxController {
     } finally {
       isLoading.value = false;
       isLoadingMore.value = false;
+    }
+  }
+
+  Future<void> completeBroadcast(String broadcastId) async {
+    completingId.value = broadcastId;
+    try {
+      final response = await ApiClient.postData(
+        ApiUrl.completeUrgentBroadcast(broadcastId),
+        {},
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 409) {
+        showCustomSnackBar(
+          'Urgent job completed successfully!'.tr,
+          isError: false,
+        );
+        fetchBroadcasts(refresh: true);
+
+        // If UrgentRequestController is tracking this broadcast, reset it
+        if (Get.isRegistered<UrgentRequestController>()) {
+          final urgentCtrl = Get.find<UrgentRequestController>();
+          if (urgentCtrl.broadcastId.value == broadcastId) {
+            urgentCtrl.resetToConfig();
+          }
+        }
+      } else {
+        final msg = response.body is Map && response.body['detail'] != null
+            ? response.body['detail'].toString()
+            : 'Failed to complete urgent job.'.tr;
+        showCustomSnackBar(msg, isError: true);
+      }
+    } catch (e) {
+      showCustomSnackBar('Network error occurred.', isError: true);
+    } finally {
+      completingId.value = '';
     }
   }
 

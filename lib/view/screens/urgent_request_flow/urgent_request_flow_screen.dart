@@ -965,23 +965,64 @@ class _UrgentRequestFlowScreenState extends State<UrgentRequestFlowScreen>
             const SizedBox(height: 30),
 
             // Action Buttons
+            // Mark as Completed Button
             SizedBox(
               width: double.infinity,
               height: 50,
-              child: ElevatedButton(
+              child: Obx(
+                () => ElevatedButton.icon(
+                  onPressed: controller.isCompleting.value
+                      ? null
+                      : () => _showCompleteConfirmDialog(context),
+                  icon: controller.isCompleting.value
+                      ? const SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            color: Colors.white,
+                            strokeWidth: 2,
+                          ),
+                        )
+                      : const Icon(Icons.check_circle_rounded, color: Colors.white),
+                  label: Text(
+                    controller.isCompleting.value
+                        ? 'Completing...'.tr
+                        : 'Complete Urgent Job'.tr,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF16A34A),
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            SizedBox(
+              width: double.infinity,
+              height: 50,
+              child: OutlinedButton(
                 onPressed: () {
                   Get.offAll(() => HomeSeekerScreen());
                 },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                style: OutlinedButton.styleFrom(
+                  side: BorderSide(color: Colors.grey.shade400),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
                 child: Text(
                   'Go to Home'.tr,
-                  style: const TextStyle(
-                    color: Colors.white,
+                  style: TextStyle(
+                    color: Colors.grey.shade800,
                     fontSize: 15,
                     fontWeight: FontWeight.bold,
                   ),
@@ -1098,6 +1139,38 @@ class _UrgentRequestFlowScreenState extends State<UrgentRequestFlowScreen>
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  void _showCompleteConfirmDialog(BuildContext context) {
+    Get.dialog(
+      AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Complete Job?'.tr),
+        content: Text('Are you sure this urgent service is completed?'.tr),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text('No'.tr),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              Get.back();
+              final success = await controller.completeBroadcast();
+              if (success) {
+                Get.offAll(() => HomeSeekerScreen());
+              }
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF16A34A),
+            ),
+            child: Text(
+              'Yes, Completed'.tr,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
+        ],
       ),
     );
   }

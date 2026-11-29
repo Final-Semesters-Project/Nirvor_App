@@ -84,6 +84,7 @@ class SeekerUrgentHistoryScreen extends StatelessWidget {
       {'key': 'all', 'label': 'All'.tr},
       {'key': 'active', 'label': 'Active'.tr},
       {'key': 'claimed', 'label': 'Claimed'.tr},
+      {'key': 'completed', 'label': 'Completed'.tr},
       {'key': 'cancelled', 'label': 'Cancelled'.tr},
       {'key': 'expired', 'label': 'Expired'.tr},
     ];
@@ -155,6 +156,11 @@ class SeekerUrgentHistoryScreen extends StatelessWidget {
       statusTextColor = const Color(0xFF15803D);
       statusText = 'Claimed'.tr;
       statusIcon = Icons.check_circle_outline_rounded;
+    } else if (item.isCompleted) {
+      statusBgColor = const Color(0xFFE0F2FE);
+      statusTextColor = const Color(0xFF0369A1);
+      statusText = 'Completed'.tr;
+      statusIcon = Icons.task_alt_rounded;
     } else if (item.isCancelled) {
       statusBgColor = const Color(0xFFFEE2E2);
       statusTextColor = const Color(0xFFB91C1C);
@@ -311,6 +317,51 @@ class SeekerUrgentHistoryScreen extends StatelessWidget {
                 ],
               ),
             ),
+
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              height: 40,
+              child: Obx(
+                () {
+                  final isThisCompleting =
+                      controller.completingId.value == item.broadcastId;
+                  return ElevatedButton.icon(
+                    onPressed: isThisCompleting
+                        ? null
+                        : () => _confirmCompleteDialog(context, controller, item),
+                    icon: isThisCompleting
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2,
+                            ),
+                          )
+                        : const Icon(Icons.check_circle_rounded,
+                            color: Colors.white, size: 18),
+                    label: Text(
+                      isThisCompleting
+                          ? 'Completing...'.tr
+                          : 'Complete Urgent Job'.tr,
+                      style: const TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF16A34A),
+                      elevation: 0,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ),
           ],
 
           // Cancel button if broadcasting
@@ -340,6 +391,37 @@ class SeekerUrgentHistoryScreen extends StatelessWidget {
               ),
             ),
           ],
+        ],
+      ),
+    );
+  }
+
+  void _confirmCompleteDialog(
+    BuildContext context,
+    SeekerUrgentHistoryController controller,
+    SeekerUrgentBroadcastItemModel item,
+  ) {
+    Get.dialog(
+      AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: Text('Complete Job?'.tr),
+        content: Text('Are you sure this urgent service is completed?'.tr),
+        actions: [
+          TextButton(
+            onPressed: () => Get.back(),
+            child: Text('No'.tr),
+          ),
+          ElevatedButton(
+            onPressed: () {
+              Get.back();
+              controller.completeBroadcast(item.broadcastId);
+            },
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF16A34A)),
+            child: Text(
+              'Yes, Completed'.tr,
+              style: const TextStyle(color: Colors.white),
+            ),
+          ),
         ],
       ),
     );

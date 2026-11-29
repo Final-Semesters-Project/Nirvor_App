@@ -85,6 +85,7 @@ class ProviderUrgentHistoryScreen extends StatelessWidget {
     final filters = [
       {'key': 'all', 'label': 'All'.tr},
       {'key': 'claimed', 'label': 'Claimed / Active'.tr},
+      {'key': 'completed', 'label': 'Completed'.tr},
       {'key': 'cancelled', 'label': 'Cancelled'.tr},
       {'key': 'expired', 'label': 'Expired'.tr},
     ];
@@ -151,6 +152,11 @@ class ProviderUrgentHistoryScreen extends StatelessWidget {
       statusTextColor = const Color(0xFF15803D);
       statusText = 'Claimed / Active'.tr;
       statusIcon = Icons.check_circle_outline_rounded;
+    } else if (item.isCompleted) {
+      statusBgColor = const Color(0xFFE0F2FE);
+      statusTextColor = const Color(0xFF0369A1);
+      statusText = 'Completed'.tr;
+      statusIcon = Icons.task_alt_rounded;
     } else if (item.isCancelled) {
       statusBgColor = const Color(0xFFFEE2E2);
       statusTextColor = const Color(0xFFB91C1C);
