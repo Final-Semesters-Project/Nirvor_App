@@ -757,10 +757,17 @@ class _ProviderBookingDetailsScreenState
     final bool isConfirmedDone = detail.confirmedAt != null ||
         detail.isInProgress ||
         detail.isCompleted;
+    final bool isScheduledDone = detail.workSchedule != null ||
+        detail.isInProgress ||
+        detail.isCompleted;
     final bool isCompletedDone =
         detail.isCompleted || detail.completedAt != null;
 
     if (isCancelled) {
+      final bool hadCall = detail.callUnlockedAt != null;
+      final bool hadConfirm = detail.confirmedAt != null;
+      final bool hadSchedule = detail.workSchedule != null;
+
       return Column(
         children: [
           _buildTimelineItem(
@@ -768,9 +775,38 @@ class _ProviderBookingDetailsScreenState
             title: 'Initiated On'.tr,
             time: _formatDateTime(detail.createdAt),
             isDone: true,
-            isLineDone: false,
+            isLineDone: hadCall,
             isLast: false,
           ),
+          if (hadCall)
+            _buildTimelineItem(
+              icon: Icons.phone_callback_rounded,
+              title: 'Call Unlocked'.tr,
+              time: _formatDateTime(detail.callUnlockedAt),
+              isDone: true,
+              isLineDone: hadConfirm,
+              isLast: false,
+            ),
+          if (hadConfirm)
+            _buildTimelineItem(
+              icon: Icons.thumb_up_alt_rounded,
+              title: Get.locale?.languageCode == 'bn'
+                  ? 'নিশ্চিত করা হয়েছে'
+                  : 'Confirmed'.tr,
+              time: _formatDateTime(detail.confirmedAt),
+              isDone: true,
+              isLineDone: hadSchedule,
+              isLast: false,
+            ),
+          if (hadSchedule)
+            _buildTimelineItem(
+              icon: Icons.event_available_rounded,
+              title: 'Work Schedule'.tr,
+              time: _formatDateTime(detail.workSchedule),
+              isDone: true,
+              isLineDone: false,
+              isLast: false,
+            ),
           _buildTimelineItem(
             icon: Icons.cancel_outlined,
             title: 'Booking Terminated'.tr,
@@ -797,25 +833,45 @@ class _ProviderBookingDetailsScreenState
         _buildTimelineItem(
           icon: Icons.phone_callback_rounded,
           title: 'Call Unlocked'.tr,
-          time: _formatDateTime(detail.callUnlockedAt),
+          time: detail.callUnlockedAt != null
+              ? _formatDateTime(detail.callUnlockedAt)
+              : (isCallUnlockedDone
+                  ? _formatDateTime(detail.createdAt)
+                  : 'Pending'.tr),
           isDone: isCallUnlockedDone,
           isLineDone: isConfirmedDone,
           isLast: false,
         ),
         _buildTimelineItem(
           icon: Icons.thumb_up_alt_rounded,
-          title: 'Confirmed & Scheduled'.tr,
-          time: detail.workSchedule != null
-              ? '${'Schedule'.tr}: ${_formatDateTime(detail.workSchedule)}'
-              : _formatDateTime(detail.confirmedAt),
+          title: Get.locale?.languageCode == 'bn'
+              ? 'নিশ্চিত করা হয়েছে'
+              : 'Confirmed'.tr,
+          time: detail.confirmedAt != null
+              ? _formatDateTime(detail.confirmedAt)
+              : (isConfirmedDone
+                  ? _formatDateTime(detail.createdAt)
+                  : 'Pending'.tr),
           isDone: isConfirmedDone,
+          isLineDone: isScheduledDone,
+          isLast: false,
+        ),
+        _buildTimelineItem(
+          icon: Icons.event_available_rounded,
+          title: 'Work Schedule'.tr,
+          time: detail.workSchedule != null
+              ? _formatDateTime(detail.workSchedule)
+              : (isScheduledDone ? '--' : 'Pending'.tr),
+          isDone: isScheduledDone,
           isLineDone: isCompletedDone,
           isLast: false,
         ),
         _buildTimelineItem(
           icon: Icons.verified_rounded,
           title: 'Completed'.tr,
-          time: _formatDateTime(detail.completedAt),
+          time: detail.completedAt != null
+              ? _formatDateTime(detail.completedAt)
+              : (detail.isInProgress ? 'In Progress...'.tr : 'Pending'.tr),
           isDone: isCompletedDone,
           isLineDone: false,
           isLast: true,

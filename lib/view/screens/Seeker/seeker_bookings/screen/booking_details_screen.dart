@@ -1201,12 +1201,16 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
     final bool isConfirmedDone = detail.confirmedAt != null ||
         detail.isInProgress ||
         detail.isCompleted;
+    final bool isScheduledDone = detail.workSchedule != null ||
+        detail.isInProgress ||
+        detail.isCompleted;
     final bool isCompletedDone =
         detail.isCompleted || detail.completedAt != null;
 
     if (isCancelled) {
       final bool hadCall = detail.callUnlockedAt != null;
       final bool hadConfirm = detail.confirmedAt != null;
+      final bool hadSchedule = detail.workSchedule != null;
 
       return Column(
         children: [
@@ -1230,8 +1234,19 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
           if (hadConfirm)
             _buildTimelineItem(
               icon: Icons.thumb_up_alt_rounded,
-              title: 'Confirmed & Scheduled'.tr,
+              title: Get.locale?.languageCode == 'bn'
+                  ? 'নিশ্চিত করা হয়েছে'
+                  : 'Confirmed'.tr,
               time: _formatDateTime(detail.confirmedAt),
+              isDone: true,
+              isLineDone: hadSchedule,
+              isLast: false,
+            ),
+          if (hadSchedule)
+            _buildTimelineItem(
+              icon: Icons.event_available_rounded,
+              title: 'Work Schedule'.tr,
+              time: _formatDateTime(detail.workSchedule),
               isDone: true,
               isLineDone: false,
               isLast: false,
@@ -1249,7 +1264,7 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
       );
     }
 
-    // Normal track: Initiated -> Call Unlocked -> Confirmed & Scheduled -> Completed On
+    // Normal track: Initiated -> Call Unlocked -> Confirmed -> Work Schedule -> Completed On
     return Column(
       children: [
         // 1. Initiated
@@ -1274,20 +1289,33 @@ class _BookingDetailsScreenState extends State<BookingDetailsScreen> {
           isLineDone: isConfirmedDone,
           isLast: false,
         ),
-        // 3. Confirmed & Scheduled
+        // 3. Confirmed
         _buildTimelineItem(
           icon: Icons.thumb_up_alt_rounded,
-          title: 'Confirmed & Scheduled'.tr,
+          title: Get.locale?.languageCode == 'bn'
+              ? 'নিশ্চিত করা হয়েছে'
+              : 'Confirmed'.tr,
           time: detail.confirmedAt != null
               ? _formatDateTime(detail.confirmedAt)
               : (isConfirmedDone
                   ? _formatDateTime(detail.createdAt)
                   : 'Pending'.tr),
           isDone: isConfirmedDone,
+          isLineDone: isScheduledDone,
+          isLast: false,
+        ),
+        // 4. Work Schedule
+        _buildTimelineItem(
+          icon: Icons.event_available_rounded,
+          title: 'Work Schedule'.tr,
+          time: detail.workSchedule != null
+              ? _formatDateTime(detail.workSchedule)
+              : (isScheduledDone ? '--' : 'Pending'.tr),
+          isDone: isScheduledDone,
           isLineDone: isCompletedDone,
           isLast: false,
         ),
-        // 4. Completed On
+        // 5. Completed On
         _buildTimelineItem(
           icon: Icons.verified_rounded,
           title: 'Completed On'.tr,
